@@ -1,67 +1,50 @@
-# NJ Transit · Spatial Bus-Stop Supply Modeling
+# TransitLens
 
-A geospatial machine-learning prototype for exploring how existing bus-stop supply relates to population and scheduled service. The project combines GTFS feeds, census-block population and points of interest, aggregates them into analysis cells, compares regression models, and exposes maps and diagnostics in a PyQt desktop application.
+### Geospatial Bus-Stop Coverage Analysis
 
-**The modeled outcome is the number of clustered bus stops in a cell.** Passenger ridership, future demand and an optimal network design are outside the demonstrated scope.
+TransitLens brings bus-stop locations, scheduled service, census population, and local points of interest into a common spatial workflow. It consolidates nearby stops, aggregates the inputs into a hexagonal grid, compares models of existing stop supply, and presents the results through maps and a desktop analysis interface.
 
-![Historical aggregate analysis-cell maps](docs/figures/spatial-summary.png)
+The project makes it possible to explore how the existing network is distributed relative to surrounding communities. Its engineering contribution spans the full analytical workflow: **GTFS preparation, geospatial feature construction, regression experiments, and interactive visual exploration**.
 
-## What is implemented
+**Current scope:** a research prototype modeling the number of clustered bus stops in an analysis cell.
 
-- **GTFS preparation:** read stops and stop-time records from multiple feed folders; consolidate parent/child stations and duplicate locations.
-- **Spatial processing:** use a projected coordinate system, merge nearby locations with DBSCAN at a 100 m threshold, and join population and points of interest to a hexagonal analysis grid.
-- **Regression experiments:** fit Ridge, Lasso, support-vector regression and a random forest; explore grid resolutions and selected forest settings.
-- **Desktop exploration:** display Folium-based maps and Matplotlib diagnostics through PyQt5.
+![Bus-stop supply and population across the exported analysis cells](docs/figures/spatial-summary.png)
 
-The contribution is data preparation, spatial feature construction, comparative experiment scripts and desktop integration. The regressors, clustering algorithm and GIS libraries are established third-party methods.
+*Historical aggregate data from the bundled analysis table. This figure describes the data rather than model accuracy.*
 
-## Data and modeling scope
+## Why this project
 
-The legacy repository snapshot contains 13 `stops.txt` feed files, a 2020 census-block population input, an acute-care-hospital spreadsheet, and a shopping-center GPX file. These inputs are historical project artifacts; feed versions, service dates and redistribution permissions are not fully documented here.
+A map of bus stops shows where service is located, but it does not make heterogeneous transit, population, and place data directly comparable. TransitLens organizes those sources into shared geographic units so their relationships can be examined together.
 
-The bundled exports contain:
+The workflow supports questions such as how stop concentrations vary with population, how scheduled service relates to observed stop counts, and how changing the spatial grid affects a modeling experiment. Maps and plots provide a way to inspect these patterns alongside the tabular analysis.
 
-- **10,044** clustered locations in `effectiveBusStop.csv`;
-- **9,717** analysis cells in `hex_dataForTrain.csv`;
-- **9,475** clustered-stop assignments in that cell table; **2,264** cells have at least one assignment.
+## What the system does
 
-These tables have different scopes. The cell export does not establish that every location in the separate clustered-stop table is represented, or that all NJ transit operators and service periods are covered.
+| Stage | Implementation | Why it matters |
+| --- | --- | --- |
+| Prepare transit data | Read GTFS stop and stop-time records; consolidate station relationships and overlapping locations | Create a consistent starting point from multiple feeds |
+| Align geographic sources | Project coordinates and cluster nearby stop locations using DBSCAN with a 100 m threshold | Reduce duplicate locations before spatial aggregation |
+| Construct analysis cells | Join population, stop, hospital, and shopping-center records to a hexagonal grid | Make geographically different sources comparable |
+| Compare models | Fit Ridge, Lasso, support-vector regression, and random forest; include separate grid-resolution and forest-setting experiments | Explore how representation and model choice affect the analysis |
+| Inspect the results | Present maps, file-selection controls, coordinate navigation, and plots in a PyQt desktop application | Connect model development to visual inspection |
 
-![Distribution of population and observed stop supply in the exported cells](docs/figures/coverage-profile.png)
+The final training block uses **population** (`PopulationSum`) and **scheduled stop-time records** (`stopTimeSum`) to model **clustered stop count** (`busStopCount`). Hospital and shopping-center features are constructed in the preparation workflow but are not included in that final two-feature model.
 
-The current `training.py` uses only these two predictors:
+## Data at a glance
 
-```python
-X = data[["PopulationSum", "stopTimeSum"]]
-y = data["busStopCount"]
-```
+| Bundled artifact | Recorded scope |
+| --- | --- |
+| GTFS inputs | 13 `stops.txt` feed files |
+| Clustered-location export | 10,044 locations in `effectiveBusStop.csv` |
+| Analysis-cell export | 9,717 cells in `hex_dataForTrain.csv` |
+| Cells containing assigned stops | 2,264 |
+| Clustered-stop assignments in the cell export | 9,475 |
 
-`PopulationSum` is population aggregated into a cell. `stopTimeSum` is a count of scheduled GTFS stop-time records associated with existing stops. It is not a count of passenger boardings. Hospital, shopping-center and other columns are constructed but are not predictors in this final training block.
+The location and cell exports have different scopes; their totals should not be treated as interchangeable. Figure provenance and input checksums are recorded in [the figure notes](docs/FIGURES.md) and [the aggregate summary](docs/figures/source-summary.json).
 
-![Observed associations between the two predictors and bus-stop count](docs/figures/feature-associations.png)
+## Explore the project
 
-All three figures above are newly rendered **aggregate descriptions of the bundled cell export**, not model-performance results. They use no online basemap, API, credentials or individual-level records. Their source revision, checksums, transformations and scope are recorded in [the figure notes](docs/FIGURES.md).
-
-## Repository guide
-
-```text
-training.py             GTFS/GIS preparation and four-regressor experiment
-loopTraining.py         Grid-resolution comparison script
-randomFcomparison.py    Random-forest configuration comparison
-main.py                 Desktop application entry point
-main_window.py          Navigation between map, plots and settings
-pages/                  PyQt map, plotting and file-selection views
-BusStop/                Legacy GTFS feed folders
-population/             Legacy census-block input
-hospital/               Legacy hospital input
-shoppingMall/           Legacy GPX input
-docs/generate_figures.py Offline, read-only aggregate figure renderer
-docs/figures/           README figures and aggregate provenance summary
-```
-
-## Reproduce the README figures
-
-This is the verified lightweight path: it reads the existing CSV and does not fit models, load pickle files, download data or start the desktop UI.
+Start with the existing maps and reproduce them from the bundled cell export:
 
 ```bash
 python3.12 -m venv .venv-figures
@@ -70,37 +53,27 @@ python -m pip install -r docs/requirements-figures.in
 python -B docs/generate_figures.py
 ```
 
-The renderer checks the input CSV checksum and required numeric fields before plotting. It was run with Python 3.12.7, NumPy 1.26.4 and Matplotlib 3.11.2. The resulting PNGs were visually inspected. A changed data export requires an explicit update of its provenance; no historical metric is silently reused.
+This lightweight path checks the input checksum and regenerates aggregate graphics. It does not train models or start the desktop application. The existing figure notes record a completed run with Python 3.12.7, NumPy 1.26.4, and Matplotlib 3.11.2.
 
-## Run the legacy analysis or desktop application
+For the original training and desktop scripts, see [setup and project status](docs/PROJECT_STATUS.md).
 
-The original application has not been packaged into a fully pinned, portable environment. These commands are an outline for a separately isolated environment, not a claim that the full application was rerun during this documentation update:
+## Code map
 
-```bash
-python -m pip install pandas geopandas numpy matplotlib scikit-learn scipy \
-  seaborn shapely gpxpy tqdm openpyxl PyQt5 PyQtWebEngine folium python-dotenv
+| File | Purpose |
+| --- | --- |
+| [`training.py`](training.py) | GTFS/GIS preparation and the four-regressor experiment |
+| [`loopTraining.py`](loopTraining.py) | Grid-resolution experiments |
+| [`randomFcomparison.py`](randomFcomparison.py) | Random-forest configuration experiments |
+| [`main.py`](main.py), [`main_window.py`](main_window.py) | Desktop entry point and navigation |
+| [`pages/`](pages/) | Map, plot, and input-selection views |
+| [`docs/generate_figures.py`](docs/generate_figures.py) | Reproducible aggregate figure generation |
 
-# From the repository root, after checking the local input paths:
-python training.py
-python main.py
-```
+**Stack:** Python · pandas · GeoPandas · Shapely · scikit-learn · PyQt5 · Folium · Matplotlib.
 
-`training.py` fits models and overwrites legacy CSV, Excel and pickle artifacts in the working directory. Run it only in an expendable checkout after reviewing inputs. The scripts and UI rely on root-relative paths; the plot page also refers to `modeldata.xlsx`, while training writes `modelData.xlsx`, which matters on case-sensitive filesystems. Old pickles are neither required nor loaded by the README figure renderer.
+## Interpretation and next steps
 
-`utils.py` looks up `OPENROUTESERVICE_API_KEY` from the environment for optional routing integrations. Supply your own credentials locally only if using that integration; none are needed for the figures. Do not commit `.env` or real credentials.
+The modeled outcome is **existing stop supply**. Scheduled GTFS events are not passenger counts, and model residuals alone cannot establish unmet demand or optimal locations for new stops.
 
-## Validation limits and next work
+The next validation steps are spatial holdouts, alignment-correct residual exports, clearer feed provenance, and a portable application environment. Current residual exports include training cells and omit zero-stop cells, so they should not be presented as held-out performance. No accuracy or deployment claim is made from those artifacts.
 
-- The experiment uses a random 70/30 split. Nearby cells can share spatial structure; geographic holdouts or spatial cross-validation are needed before claiming spatial generalization.
-- Scheduled service is derived from the existing network and co-varies with the target. Its association with stop supply does not show unmet passenger demand or the effect of adding a stop.
-- The legacy training script converts test predictions to a fresh-indexed pandas Series before subtraction from `y_test`. This can misalign residuals by index. Residual exports and candidate-location maps should be regenerated with index alignment checked before interpretation.
-- The legacy `model_errors_*.csv` export keeps only cells with `ActualBusStop > 0` and uses predictions from the full feature table, including training cells. It is not a complete held-out residual set. No R², accuracy improvement or optimal-stop recommendation is asserted by this README.
-- Metric units, spatial boundary handling, feed service periods, data provenance and a repeatable evaluation suite still need explicit validation.
-
-## Data, security and licensing
-
-This documentation update adds only code, documentation and aggregate graphics; it does not add new source datasets, maps, model weights or personal data. Existing input files should not be treated as a license to redistribute their underlying sources. Obtain or verify the relevant GTFS, census and POI terms for your use. No project-wide license has been declared, so this README does not assign rights to pre-existing code or data.
-
-The repository has legacy Git LFS attributes for `*.txt`, `*.csv` and `*.xlsx`, while some historical blobs are ordinary files. Git LFS may report that expected pointers are not pointers. This documentation change does not migrate or rewrite those data files.
-
-An `.env` file was tracked in the earlier public revision. It is removed from the current index and ignored going forward; **that does not remove it from public history**. Any credentials ever stored there should be rotated by their owner. Publishing this update does not resolve historical exposure.
+Detailed evaluation limits, legacy execution notes, and data-rights information are preserved in [project status](docs/PROJECT_STATUS.md). Any credentials previously committed in the historical `.env` file must be rotated by their owner; removing the current file does not remove Git history.

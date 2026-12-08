@@ -1,0 +1,27 @@
+# Local credentials and private configuration
+.env
+.env.*
+!.env.example
+credentials.json
+credentials-*.json
+client_secret*.json
+secrets.json
+secrets.yaml
+secrets.yml
+*.pem
+*.key
+
+# Local environments, editor state and generated packaging output
+.venv/
+.venv-*/
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.idea/
+.vscode/
+build/
+dist/
+.matplotlib/
+
+# Existing tracked legacy data are deliberately not altered here.

@@ -1,0 +1,19 @@
+{
+  "source_revision": "007467e7722fdab0e459d00e9b4d948ada23b9f9",
+  "source_file": "hex_dataForTrain.csv",
+  "source_sha256": "4db62f732961571d951cf46d4f9c5b779c9f9c7fbd9831b742f39b8dc1c340c7",
+  "source_rows": 9717,
+  "cells_with_assigned_stops": 2264,
+  "cells_without_assigned_stops": 7453,
+  "clustered_stop_assignments": 9475,
+  "maximum_stops_per_cell": 39,
+  "figures": [
+    "spatial-summary.png",
+    "coverage-profile.png",
+    "feature-associations.png"
+  ],
+  "scope": "Aggregate descriptions of a legacy export; no training or model evaluation.",
+  "new_source_data_downloaded": false,
+  "pickle_loaded": false,
+  "online_basemap_used": false
+}
